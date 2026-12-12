@@ -1,20 +1,29 @@
 # Markdown to HTML Converter
 
-Un converter Markdown de bază, cu interfață command-line, scris în Rust 2024 edition. Recunoaște titluri de la nivelul 1 (`#`) până la nivelul 6 (`######`), text **bold** (`**text**` sau `__text__`), text *italic* (`*text*` sau `_text_`) și paragrafe separate prin linii goale.
-Titlurile au nevoie de spațiu dupa (`#`) .
+Un converter Markdown de bază, cu interfață command-line, scris în Rust 2024 edition. Recunoaște headings de la nivelul 1 (`#`) până la nivelul 6 (`######`), text **bold** (`**text**` sau `__text__`), text *italic* (`*text*` sau `_text_`), paragrafe separate prin linii goale și liste imbricate cu marcatorul `*`.
+
+Headings au nevoie de un spațiu după marcator, de exemplu `# Titlu`. Pentru subliste se lasă două spații înaintea fiecărui nivel copil:
+
+* unu
+  * doi
+    * trei
+  * patru
+* cinci
 
 ## Usage
 
-Pentru a converti un fișier:
+Rulează comenzile din directorul `project`.
 
-cargo run -- input.md
+Pentru a converti un fișier și a salva rezultatul HTML:
 
-Pentru a afișa comenzile disponibile:
+cargo run -- exemplu.md > rezultat.html
+
+Pentru a afișa instrucțiunile de utilizare:
 
 cargo run -- --help
 
-Pentru a furniza text Markdown prin standard input:
+Poți furniza text Markdown prin standard input:
 
-printf '# Salut\n\nAcesta este **bold** și *italic*.' | cargo run
+printf '# Salut\n\nAcesta este **bold** și *italic*.' | cargo run > rezultat.html
 
 HTML-ul este afișat la standard output. Erorile sunt afișate la standard error, iar programul se încheie cu un exit code care indică eșecul.

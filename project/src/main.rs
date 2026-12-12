@@ -22,7 +22,7 @@ fn run() -> Result<(), io::Error> {
         println!("  Headings: # Titlu, ## Titlu, ... ###### Titlu");
         println!("  Bold: **text** sau __text__");
         println!("  Italic: *text* sau _text_");
-
+        println!("  Liste: * element (cu indentare pentru subliste)");
         return Ok(());
     }
 
@@ -49,12 +49,19 @@ fn run() -> Result<(), io::Error> {
 fn convert(markdown: &str) -> String {
     let mut html = String::new();
     let mut paragraph = String::new();
+    let lines: Vec<&str> = markdown.lines().collect();
+    let mut line_index = 0;
 
-    for line in markdown.lines() {
-        let line = line.trim();
+    while line_index < lines.len() {
+        let original_line = lines[line_index];
+        let line = original_line.trim();
 
         if line.is_empty() {
             close_paragraph(&mut paragraph, &mut html);
+            line_index += 1;
+        } else if let Some((indentation, _)) = list_item(original_line) {
+            close_paragraph(&mut paragraph, &mut html);
+            render_list(&lines, &mut line_index, indentation, &mut html);
         } else {
             let heading_level = count_heading_marks(line);
 
@@ -64,17 +71,67 @@ fn convert(markdown: &str) -> String {
                 html.push_str(&format!("<h{heading_level}>"));
                 html.push_str(&render_inline(heading_text));
                 html.push_str(&format!("</h{heading_level}>\n"));
+                line_index += 1;
             } else {
                 if !paragraph.is_empty() {
                     paragraph.push('\n');
                 }
                 paragraph.push_str(line);
+                line_index += 1;
             }
         }
     }
 
     close_paragraph(&mut paragraph, &mut html);
     html
+}
+
+fn list_item(line: &str) -> Option<(usize, &str)> {
+    let line_without_indent = line.trim_start();
+    let indentation = line.len() - line_without_indent.len();
+
+    line_without_indent
+        .strip_prefix("* ")
+        .map(|item_text| (indentation, item_text))
+}
+
+fn render_list(lines: &[&str], line_index: &mut usize, indentation: usize, html: &mut String) {
+    html.push_str("<ul>\n");
+
+    while *line_index < lines.len() {
+        let (item_indentation, item_text) = match list_item(lines[*line_index]) {
+            Some(item) => item,
+            None => break,
+        };
+
+        if item_indentation != indentation {
+            break;
+        }
+
+        html.push_str("<li>");
+        html.push_str(&render_inline(item_text));
+        *line_index += 1;
+
+        let nested_indentation = if *line_index < lines.len() {
+            match list_item(lines[*line_index]) {
+                Some((nested_indentation, _)) if nested_indentation > indentation => {
+                    Some(nested_indentation)
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+
+        if let Some(nested_indentation) = nested_indentation {
+            html.push('\n');
+            render_list(lines, line_index, nested_indentation, html);
+        }
+
+        html.push_str("</li>\n");
+    }
+
+    html.push_str("</ul>\n");
 }
 
 fn count_heading_marks(line: &str) -> usize {
